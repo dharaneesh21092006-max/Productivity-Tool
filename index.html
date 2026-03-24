@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TASKED — Todo List</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+<style>
+:root {
+--bg: #0a0a08;
+--surface: #111110;
+--border: #2a2a26;
+--accent: #d4ff47;
+--accent2: #ff6b35;
+--muted: #555550;
+--text: #e8e8e0;
+--text-dim: #888880;
+--done-bg: #1a1a18;
+--tag-purple: #9b5de5;
+--tag-blue: #00b4d8;
+--tag-red: #ff4d6d;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background: var(--bg);
+color: var(--text);
+font-family: 'DM Mono', monospace;
+min-height: 100vh;
+overflow-x: hidden;
+cursor: default;
+}
+
+
+body::before {
+content: '';
+position: fixed;
+inset: 0;
+background-image:
+linear-gradient(rgba(212,255,71,0.03) 1px, transparent 1px),
+linear-gradient(90deg, rgba(212,255,71,0.03) 1px, transparent 1px);
+background-size: 40px 40px;
+pointer-events: none;
+z-index: 0;
+}
+
+
+body::after {
+content: '';
+position: fixed;
+top: -200px;
+right: -200px;
+width: 600px;
+height: 600px;
+background: radial-gradient(circle, rgba(212,255,71,0.06) 0%, transparent 70%);
+pointer-events: none;
+z-index: 0;
+}
+
+.app {
+position: relative;
+z-index: 1;
+max-width: 780px;
+margin: 0 auto;
+padding: 60px 24px 100px;
+}
+
+
+header {
+display: flex;
+align-items: flex-end;
+justify-content: space-between;
+margin-bottom: 52px;
+border-bottom: 1px solid var(--border);
+padding-bottom: 28px;
+}
+
+.logo {
+display: flex;
+flex-direction: column;
+gap: 2px;
+}
+
+.logo-tag {
+font-size: 10px;
+letter-spacing: 4px;
+color: var(--accent);
+text-transform: uppercase;
+}
+
+.logo-title {
+font-family: 'Bebas Neue', sans-serif;
+font-size: 72px;
+line-height: 0.85;
+color: var(--text);
+letter-spacing: 2px;
+}
+
+.logo-title span {
+color: var(--accent);
+}
+
+.header-meta {
+text-align: right;
+}
+
+.date-display {
+font-size: 11px;
+color: var(--muted);
+letter-spacing: 1px;
+}
+
+.stats-pill {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+background: var(--surface);
+border: 1px solid var(--border);
+padding: 6px 14px;
+border-radius: 100px;
+font-size: 11px;
+color: var(--text-dim);
+margin-top: 8px;
+}
+
+.stats-pill .dot {
+width: 6px;
+height: 6px;
+border-radius: 50%;
+background: var(--accent);
+animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+0%, 100% { opacity: 1; transform: scale(1); }
+50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.progress-section {
+margin-bottom: 36px;
+display: flex;
+align-items: center;
+gap: 16px;
+}
+
+.progress-bar-wrap {
+flex: 1;
+height: 3px;
+background: var(--border);
+border-radius: 2px;
+overflow: hidden;
+}
+
+.progress-bar-fill {
+height: 100%;
+background: linear-gradient(90deg, var(--accent), var(--accent2));
+border-radius: 2px;
+transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+width: 0%;
+}
+
+.progress-label {
+font-size: 11px;
+color: var(--muted);
+white-space: nowrap;
+}
+
+
+.input-zone {
+display: flex;
+gap: 0;
+margin-bottom: 40px;
+border: 1px solid var(--border);
+border-radius: 4px;
+overflow: hidden;
+transition: border-color 0.2s;
+background: var(--surface);
+}
+
+.input-zone:focus-within {
+border-color: var(--accent);
+box-shadow: 0 0 0 1px var(--accent), 0 0 30px rgba(212,255,71,0.07);
+}
+
+.input-prefix {
+display: flex;
+align-items: center;
+padding: 0 16px;
+color: var(--accent);
+font-size: 16px;
+border-right: 1px solid var(--border);
+user-select: none;
+font-style: italic;
+font-family: 'Playfair Display', serif;
+}
+
+#task-input {
+flex: 1;
+background: transparent;
+border: none;
+outline: none;
+color: var(--text);
+font-family: 'DM Mono', monospace;
+font-size: 14px;
+padding: 18px 20px;
+caret-color: var(--accent);
+}
+
+#task-input::placeholder {
+color: var(--muted);
+font-style: italic;
+}
+
+.priority-select {
+background: transparent;
+border: none;
+border-left: 1px solid var(--border);
+color: var(--text-dim);
+font-family: 'DM Mono', monospace;
+font-size: 11px;
+padding: 0 14px;
+outline: none;
+cursor: pointer;
+letter-spacing: 1px;
+text-transform: uppercase;
+}
+
+.priority-select option {
+background: #1a1a18;
+color: var(--text);
+}
+
+.add-btn {
+background: var(--accent);
+border: none;
+color: #0a0a08;
+font-family: 'Bebas Neue', sans-serif;
+font-size: 16px;
+letter-spacing: 2px;
+padding: 0 28px;
+cursor: pointer;
+transition: background 0.2s, transform 0.1s;
+}
+
+.add-btn:hover { background: #bfe83f; }
+.add-btn:active { transform: scaleX(0.97); }
+
+
+.filter-bar {
+display: flex;
+gap: 0;
+margin-bottom: 28px;
+border-bottom: 1px solid var(--border);
+}
+
+.filter-btn {
+background: none;
+border: none;
+border-bottom: 2px solid transparent;
+color: var(--muted);
+font-family: 'DM Mono', monospace;
+font-size: 11px;
+letter-spacing: 2px;
+text-transform: uppercase;
+padding: 10px 20px 12px;
+cursor: pointer;
+transition: all 0.2s;
+margin-bottom: -1px;
+}
+
+.filter-btn:hover { color: var(--text-dim); }
+.filter-btn.active {
+color: var(--accent);
+border-bottom-color: var(--accent);
+}
+
+
+.section-label {
+font-size: 10px;
+letter-spacing: 3px;
+text-transform: uppercase;
+color: var(--muted);
+margin-bottom: 12px;
+display: flex;
+align-items: center;
+gap: 10px;
+}
+
+.section-label::after {
+content: '';
+flex: 1;
+height: 1px;
+background: var(--border);
+}
+
+
+#todo-list {
+list-style: none;
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+
+.todo-item {
+display: flex;
+align-items: center;
+gap: 14px;
+background: var(--surface);
+border: 1px solid var(--border);
+border-radius: 3px;
+padding: 16px 18px;
+transition: all 0.25s ease;
+animation: slideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+position: relative;
+overflow: hidden;
+cursor: default;
+}
+
+.todo-item::before {
+content: '';
+position: absolute;
+left: 0;
+top: 0;
+bottom: 0;
+width: 3px;
+background: var(--accent);
+transition: opacity 0.2s;
+}
+
+.todo-item.priority-high::before { background: var(--tag-red); }
+.todo-item.priority-medium::before { background: var(--accent2); }
+.todo-item.priority-low::before { background: var(--tag-blue); }
+
+.todo-item:hover {
+border-color: #3a3a36;
+background: #141412;
+transform: translateX(2px);
+}
+
+.todo-item.done {
+opacity: 0.45;
+background: var(--done-bg);
+}
+
+.todo-item.done:hover { opacity: 0.6; }
+
+.todo-item.removing {
+animation: slideOut 0.25s ease forwards;
+}
+
+@keyframes slideIn {
+from { opacity: 0; transform: translateX(-12px); }
+to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideOut {
+from { opacity: 1; transform: translateX(0) scaleY(1); max-height: 80px; }
+to { opacity: 0; transform: translateX(-20px) scaleY(0.8); max-height: 0; padding: 0; margin: 0; }
+}
+
+.todo-check {
+width: 20px;
+height: 20px;
+border: 1.5px solid var(--border);
+border-radius: 3px;
+flex-shrink: 0;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: all 0.2s;
+position: relative;
+}
+
+.todo-check:hover { border-color: var(--accent); background: rgba(212,255,71,0.05); }
+
+.todo-check.checked {
+background: var(--accent);
+border-color: var(--accent);
+}
+
+.todo-check.checked::after {
+content: '✓';
+color: #0a0a08;
+font-size: 12px;
+font-weight: bold;
+line-height: 1;
+}
+
+
+.todo-text-wrap {
+flex: 1;
+display: flex;
+flex-direction: column;
+gap: 4px;
+min-width: 0;
+}
+
+.todo-text {
+font-size: 14px;
+color: var(--text);
+transition: color 0.2s;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.todo-item.done .todo-text {
+color: var(--muted);
+text-decoration: line-through;
+text-decoration-color: var(--muted);
+}
+
+.todo-meta {
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.todo-time {
+font-size: 10px;
+color: var(--muted);
+letter-spacing: 0.5px;
+}
+
+.priority-tag {
+font-size: 9px;
+letter-spacing: 2px;
+text-transform: uppercase;
+padding: 2px 7px;
+border-radius: 2px;
+}
+
+.tag-high { background: rgba(255,77,109,0.15); color: var(--tag-red); }
+.tag-medium { background: rgba(255,107,53,0.15); color: var(--accent2); }
+.tag-low { background: rgba(0,180,216,0.12); color: var(--tag-blue); }
+
+.todo-actions {
+display: flex;
+gap: 6px;
+opacity: 0;
+transition: opacity 0.15s;
+}
+
+.todo-item:hover .todo-actions { opacity: 1; }
+
+.action-btn {
+background: none;
+border: 1px solid var(--border);
+color: var(--muted);
+width: 28px;
+height: 28px;
+border-radius: 3px;
+cursor: pointer;
+font-size: 13px;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: all 0.15s;
+}
+
+.action-btn:hover { border-color: var(--text-dim); color: var(--text); }
+.action-btn.del:hover { border-color: var(--tag-red); color: var(--tag-red); background: rgba(255,77,109,0.08); }
+
+
+.empty-state {
+text-align: center;
+padding: 80px 20px;
+display: none;
+}
+
+.empty-state.visible { display: block; }
+
+.empty-icon {
+font-size: 48px;
+margin-bottom: 16px;
+opacity: 0.3;
+}
+
+.empty-title {
+font-family: 'Bebas Neue', sans-serif;
+font-size: 28px;
+color: var(--muted);
+letter-spacing: 3px;
+}
+
+.empty-sub {
+font-size: 11px;
+color: var(--muted);
+margin-top: 8px;
+font-style: italic;
+}
+
+footer {
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-top: 40px;
+padding-top: 20px;
+border-top: 1px solid var(--border);
+}
+
+.footer-count {
+font-size: 11px;
+color: var(--muted);
+letter-spacing: 1px;
+}
+
+.clear-done-btn {
+background: none;
+border: 1px solid var(--border);
+color: var(--muted);
+font-family: 'DM Mono', monospace;
+font-size: 11px;
+letter-spacing: 1px;
+padding: 7px 16px;
+border-radius: 3px;
+cursor: pointer;
+transition: all 0.2s;
+text-transform: uppercase;
+}
+
+.clear-done-btn:hover {
+border-color: var(--tag-red);
+color: var(--tag-red);
+}
+
+
+.todo-drag {
+color: var(--border);
+font-size: 16px;
+cursor: grab;
+flex-shrink: 0;
+padding: 0 4px;
+transition: color 0.2s;
+}
+
+.todo-item:hover .todo-drag { color: var(--muted); }
+
+.todo-num {
+font-size: 10px;
+color: var(--border);
+font-family: 'DM Mono', monospace;
+width: 22px;
+text-align: right;
+flex-shrink: 0;
+}
+
+.todo-item:hover .todo-num { color: var(--muted); }
+
+
+@keyframes confettiBurst {
+0% { transform: scale(0) rotate(0deg); opacity: 1; }
+100% { transform: scale(2.5) rotate(180deg); opacity: 0; }
+}
+
+.confetti-dot {
+position: fixed;
+width: 6px;
+height: 6px;
+border-radius: 50%;
+pointer-events: none;
+z-index: 9999;
+animation: confettiBurst 0.5s ease-out forwards;
+}
+
+
+.toast {
+position: fixed;
+bottom: 32px;
+left: 50%;
+transform: translateX(-50%) translateY(20px);
+background: var(--accent);
+color: #0a0a08;
+font-family: 'DM Mono', monospace;
+font-size: 12px;
+letter-spacing: 1px;
+padding: 10px 24px;
+border-radius: 100px;
+opacity: 0;
+transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+pointer-events: none;
+z-index: 999;
+white-space: nowrap;
+}
+
+.toast.show {
+opacity: 1;
+transform: translateX(-50%) translateY(0);
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+<div class="logo">
+<span class="logo-tag">// productivity tool</span>
+<div class="logo-title">TASK<span>ED</span></div>
+</div>
+<div class="header-meta">
+<div class="date-display" id="date-display"></div>
+<div class="stats-pill">
+<span class="dot"></span>
+<span id="live-stats">0 tasks pending</span>
+</div>
+</div>
+</header>
+
+<div class="progress-section">
+<div class="progress-bar-wrap">
+<div class="progress-bar-fill" id="progress-bar"></div>
+</div>
+<span class="progress-label" id="progress-label">0% complete</span>
+</div>
+
+<div class="input-zone">
+<div class="input-prefix"><em>+</em></div>
+<input
+type="text"
+id="task-input"
+placeholder="What needs to be done today..."
+autocomplete="off"
+/>
+<select class="priority-select" id="priority-select">
+<option value="low">Low</option>
+<option value="medium" selected>Med</option>
+<option value="high">High</option>
+</select>
+<button class="add-btn" id="add-btn">ADD</button>
+</div>
+
+<div class="filter-bar">
+<button class="filter-btn active" data-filter="all">All</button>
+<button class="filter-btn" data-filter="active">Active</button>
+<button class="filter-btn" data-filter="done">Done</button>
+<button class="filter-btn" data-filter="high">High Priority</button>
+</div>
+
+<div class="section-label" id="section-label">Tasks</div>
+
+<ul id="todo-list"></ul>
+
+<div class="empty-state" id="empty-state">
+<div class="empty-icon">◻</div>
+<div class="empty-title">All Clear</div>
+<div class="empty-sub">Nothing here. Add a task above.</div>
+</div>
+
+<footer>
+<span class="footer-count" id="footer-count"></span>
+<button class="clear-done-btn" id="clear-done-btn">Clear Completed</button>
+</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem('tasked_v2') || '[]');
+let currentFilter = 'all';
+let dragSrcIdx = null;
+
+
+updateDateDisplay();
+render();
+
+
+function updateDateDisplay() {
+const d = new Date();
+document.getElementById('date-display').textContent =
+d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase();
+}
+
+function save() {
+localStorage.setItem('tasked_v2', JSON.stringify(tasks));
+}
+
+document.getElementById('add-btn').addEventListener('click', addTask);
+document.getElementById('task-input').addEventListener('keydown', e => {
+if (e.key === 'Enter') addTask();
+});
+
+function addTask() {
+const input = document.getElementById('task-input');
+const text = input.value.trim();
+if (!text) { shakeInput(); return; }
+
+const priority = document.getElementById('priority-select').value;
+tasks.unshift({
+id: Date.now(),
+text,
+priority,
+done: false,
+created: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+});
+
+input.value = '';
+save();
+render();
+showToast('Task added ✓');
+input.focus();
+}
+
+function shakeInput() {
+const zone = document.querySelector('.input-zone');
+zone.style.borderColor = 'var(--tag-red)';
+zone.style.animation = 'none';
+zone.offsetHeight;
+setTimeout(() => {
+zone.style.borderColor = '';
+}, 600);
+}
+
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+btn.addEventListener('click', () => {
+document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+btn.classList.add('active');
+currentFilter = btn.dataset.filter;
+render();
+});
+});
+
+
+function render() {
+const list = document.getElementById('todo-list');
+const empty = document.getElementById('empty-state');
+const progressBar = document.getElementById('progress-bar');
+const progressLabel = document.getElementById('progress-label');
+const liveStats = document.getElementById('live-stats');
+const footerCount = document.getElementById('footer-count');
+const sectionLabel = document.getElementById('section-label');
+
+const filtered = tasks.filter(t => {
+if (currentFilter === 'all') return true;
+if (currentFilter === 'active') return !t.done;
+if (currentFilter === 'done') return t.done;
+if (currentFilter === 'high') return t.priority === 'high';
+return true;
+});
+
+
+const total = tasks.length;
+const done = tasks.filter(t => t.done).length;
+const active = total - done;
+const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+progressBar.style.width = pct + '%';
+progressLabel.textContent = pct + '% complete';
+liveStats.textContent = active === 0 ? 'all done!' : `${active} task${active !== 1 ? 's' : ''} pending`;
+footerCount.textContent = `${done} of ${total} completed`;
+sectionLabel.textContent = currentFilter === 'all' ? `${filtered.length} Tasks` :
+currentFilter === 'active' ? `${filtered.length} Active` :
+currentFilter === 'done' ? `${filtered.length} Completed` :
+`${filtered.length} High Priority`;
+
+if (filtered.length === 0) {
+list.innerHTML = '';
+empty.classList.add('visible');
+empty.querySelector('.empty-title').textContent =
+total === 0 ? 'Nothing Yet' : 'No Matches';
+empty.querySelector('.empty-sub').textContent =
+total === 0 ? 'Add a task above to get started.' : 'Try a different filter.';
+return;
+}
+empty.classList.remove('visible');
+
+list.innerHTML = filtered.map((task, i) => `
+<li class="todo-item priority-${task.priority} ${task.done ? 'done' : ''}"
+data-id="${task.id}"
+draggable="true">
+<span class="todo-num">${String(i + 1).padStart(2, '0')}</span>
+<span class="todo-drag">⠿</span>
+<div class="todo-check ${task.done ? 'checked' : ''}" data-id="${task.id}"></div>
+<div class="todo-text-wrap">
+<span class="todo-text">${escHtml(task.text)}</span>
+<div class="todo-meta">
+<span class="todo-time">${task.created}</span>
+<span class="priority-tag tag-${task.priority}">${task.priority}</span>
+</div>
+</div>
+<div class="todo-actions">
+<button class="action-btn del" data-id="${task.id}" title="Delete">✕</button>
+</div>
+</li>
+`).join('');
+
+list.querySelectorAll('.todo-check').forEach(el => {
+el.addEventListener('click', () => toggleTask(Number(el.dataset.id)));
+});
+
+list.querySelectorAll('.action-btn.del').forEach(el => {
+el.addEventListener('click', () => deleteTask(Number(el.dataset.id)));
+});
+
+setupDrag();
+}
+
+
+function toggleTask(id) {
+const t = tasks.find(t => t.id === id);
+if (!t) return;
+t.done = !t.done;
+save();
+
+if (t.done) {
+const el = document.querySelector(`[data-id="${id}"]`);
+if (el) spawnConfetti(el);
+}
+
+render();
+if (t.done) showToast('Task completed! 🎉');
+}
+
+
+function deleteTask(id) {
+const el = document.querySelector(`li[data-id="${id}"]`);
+if (el) {
+el.classList.add('removing');
+setTimeout(() => {
+tasks = tasks.filter(t => t.id !== id);
+save();
+render();
+}, 250);
+}
+}
+
+document.getElementById('clear-done-btn').addEventListener('click', () => {
+const count = tasks.filter(t => t.done).length;
+if (count === 0) { showToast('No completed tasks to clear'); return; }
+tasks = tasks.filter(t => !t.done);
+save();
+render();
+showToast(`Cleared ${count} completed task${count !== 1 ? 's' : ''}`);
+});
+
+function setupDrag() {
+const items = document.querySelectorAll('.todo-item');
+items.forEach((item, i) => {
+item.addEventListener('dragstart', () => {
+dragSrcIdx = i;
+setTimeout(() => item.style.opacity = '0.4', 0);
+});
+item.addEventListener('dragend', () => {
+item.style.opacity = '';
+document.querySelectorAll('.todo-item').forEach(el => el.style.borderColor = '');
+});
+item.addEventListener('dragover', e => {
+e.preventDefault();
+item.style.borderColor = 'var(--accent)';
+});
+item.addEventListener('dragleave', () => {
+item.style.borderColor = '';
+});
+item.addEventListener('drop', e => {
+e.preventDefault();
+item.style.borderColor = '';
+if (dragSrcIdx === null || dragSrcIdx === i) return;
+
+const filtered = tasks.filter(t => {
+if (currentFilter === 'all') return true;
+if (currentFilter === 'active') return !t.done;
+if (currentFilter === 'done') return t.done;
+if (currentFilter === 'high') return t.priority === 'high';
+return true;
+});
+
+const srcId = filtered[dragSrcIdx].id;
+const dstId = filtered[i].id;
+const srcTask = tasks.find(t => t.id === srcId);
+const dstTask = tasks.find(t => t.id === dstId);
+const srcTaskIdx = tasks.indexOf(srcTask);
+const dstTaskIdx = tasks.indexOf(dstTask);
+
+tasks.splice(srcTaskIdx, 1);
+tasks.splice(dstTaskIdx, 0, srcTask);
+dragSrcIdx = null;
+save();
+render();
+});
+});
+}
+
+function spawnConfetti(el) {
+const rect = el.getBoundingClientRect();
+const colors = ['#d4ff47', '#ff6b35', '#9b5de5', '#00b4d8', '#ff4d6d'];
+for (let i = 0; i < 8; i++) {
+const dot = document.createElement('div');
+dot.className = 'confetti-dot';
+dot.style.left = (rect.left + Math.random() * rect.width) + 'px';
+dot.style.top = (rect.top + Math.random() * rect.height) + 'px';
+dot.style.background = colors[Math.floor(Math.random() * colors.length)];
+dot.style.animationDelay = (Math.random() * 0.2) + 's';
+document.body.appendChild(dot);
+setTimeout(() => dot.remove(), 700);
+}
+}
+
+let toastTimer;
+function showToast(msg) {
+const t = document.getElementById('toast');
+t.textContent = msg;
+t.classList.add('show');
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+
+function escHtml(str) {
+return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
